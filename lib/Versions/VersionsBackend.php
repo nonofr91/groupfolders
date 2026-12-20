@@ -291,8 +291,20 @@ class VersionsBackend implements IVersionBackend, IMetadataVersionBackend, IDele
 			throw new RuntimeException('Failed to get version cache entry');
 		}
 
-		$targetStorage->copyFromStorage($versionStorage, $versionInternalPath, $targetInternalPath);
+		$previousSize = $targetCache->get($targetInternalPath)?->getSize() ?? 0;
+
+		if (!$targetStorage->copyFromStorage($versionStorage, $versionInternalPath, $targetInternalPath)) {
+			throw new \RuntimeException('Failed to copy version contents.');
+		}
 		$targetCache->copyFromCache($versionCache, $versionCacheEntry, $targetInternalPath);
+
+		// the raw cache copies bypass the watcher machinery: bump parent
+		// etags/mtime/size so clients pick up the restore on next sync
+		$targetStorage->getPropagator()->propagateChange(
+			$targetInternalPath,
+			time(),
+			$versionCacheEntry->getSize() - $previousSize,
+		);
 	}
 
 	public function read(IVersion $version) {
