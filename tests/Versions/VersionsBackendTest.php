@@ -199,6 +199,84 @@ class VersionsBackendTest extends TestCase {
 		$backend->rollback($version);
 	}
 
+	public function testRollbackPropagatesFullSizeWhenTargetCacheMisses(): void {
+		$now = 1_700_000_000;
+		$this->userSession->method('getUser')->willReturn($this->user);
+
+		$sourceFile = $this->fileInfo($now);
+		$sourceFile->method('getPermissions')->willReturn(\OCP\Constants::PERMISSION_UPDATE);
+		$sourceFile->method('getInternalPath')->willReturn('doc.txt');
+
+		$versionCacheEntry = $this->createMock(ICacheEntry::class);
+		$versionCacheEntry->method('getSize')->willReturn(50);
+
+		$versionCache = $this->createMock(ICache::class);
+		$versionCache->method('get')->with('versions/1001/1699999000')->willReturn($versionCacheEntry);
+
+		$versionStorage = $this->createMock(IStorage::class);
+		$versionStorage->method('getCache')->willReturn($versionCache);
+
+		$versionMountPoint = $this->createMock(IMountPoint::class);
+		$versionMountPoint->method('getStorage')->willReturn($versionStorage);
+
+		$versionFile = $this->createMock(File::class);
+		$versionFile->method('getMountPoint')->willReturn($versionMountPoint);
+		$versionFile->method('getInternalPath')->willReturn('versions/1001/1699999000');
+
+		// ICache::get returns false on miss — the target row being absent is
+		// the real-world case (concurrently deleted, cache not yet populated)
+		$targetCache = $this->createMock(ICache::class);
+		$targetCache->method('get')->with('doc.txt')->willReturn(false);
+
+		$propagator = $this->createMock(IPropagator::class);
+		$propagator->expects($this->once())
+			->method('propagateChange')
+			->with('doc.txt', $this->greaterThan(0), 50 - 0);
+
+		$targetStorage = $this->createMock(IStorage::class);
+		$targetStorage->method('getCache')->willReturn($targetCache);
+		$targetStorage->expects($this->once())
+			->method('copyFromStorage')
+			->with($versionStorage, 'versions/1001/1699999000', 'doc.txt')
+			->willReturn(true);
+		$targetStorage->method('getPropagator')->willReturn($propagator);
+		$this->groupMountPoint->method('getStorage')->willReturn($targetStorage);
+
+		$version = new GroupVersion(
+			timestamp: 1699999000,
+			revisionId: 1699999000,
+			name: 'doc.txt',
+			size: 50,
+			mimetype: 'text/plain',
+			path: '/tf/doc.txt',
+			sourceFileInfo: $sourceFile,
+			backend: $this->backend,
+			user: $this->user,
+			metadata: [],
+			versionFile: $versionFile,
+			folder: $this->folderDefinition,
+			currentVersion: false,
+		);
+
+		$backend = $this->getMockBuilder(VersionsBackend::class)
+			->setConstructorArgs([
+				$this->rootFolder,
+				$this->createMock(MountProvider::class),
+				$this->createMock(LoggerInterface::class),
+				$this->groupVersionsMapper,
+				$this->mimeTypeLoader,
+				$this->userSession,
+				$this->mountManager,
+				$this->createMock(IStorageFactory::class),
+				$this->createMock(IEventDispatcher::class),
+			])
+			->onlyMethods(['createVersion'])
+			->getMock();
+		$backend->method('createVersion');
+
+		$backend->rollback($version);
+	}
+
 	public function testRollbackThrowsAndPropagatesNothingWhenCopyRejected(): void {
 		$now = 1_700_000_000;
 		$this->userSession->method('getUser')->willReturn($this->user);
