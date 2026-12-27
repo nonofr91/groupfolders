@@ -41,7 +41,8 @@ folder.
 	<screenshot>https://raw.githubusercontent.com/nextcloud/groupfolders/master/screenshots/permissions.png</screenshot>
 
 	<dependencies>
-		<nextcloud min-version="36" max-version="36" />
+		<php min-version="8.2" max-version="8.6"/>
+	<nextcloud min-version="36" max-version="36" />
 	</dependencies>
 
 	<background-jobs>
