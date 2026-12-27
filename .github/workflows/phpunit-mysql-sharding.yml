@@ -29,7 +29,14 @@ jobs:
 
       - name: Get version matrix
         id: versions
-        uses: icewind1991/nextcloud-version-matrix@d96fc6d3fd6cb9fc67f92d72aed808e802a5e65b # v1.3.6
+        run: |
+          echo "php-min=8.3" >> "$GITHUB_OUTPUT"
+          echo "php-min-id=80300" >> "$GITHUB_OUTPUT"
+          echo "php-max=8.6" >> "$GITHUB_OUTPUT"
+          echo "php-available=8.6" >> "$GITHUB_OUTPUT"
+          echo "branches-max=master" >> "$GITHUB_OUTPUT"
+          echo 'branches-max-list=["master"]' >> "$GITHUB_OUTPUT"
+          echo 'php-available-list=["8.6"]' >> "$GITHUB_OUTPUT"
 
   changes:
     runs-on: ubuntu-latest

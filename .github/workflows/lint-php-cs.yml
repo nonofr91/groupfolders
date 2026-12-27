@@ -31,7 +31,14 @@ jobs:
 
       - name: Get php version
         id: versions
-        uses: nextcloud-libraries/nextcloud-version-matrix@d96fc6d3fd6cb9fc67f92d72aed808e802a5e65b # v1.3.6
+        run: |
+          echo "php-min=8.3" >> "$GITHUB_OUTPUT"
+          echo "php-min-id=80300" >> "$GITHUB_OUTPUT"
+          echo "php-max=8.6" >> "$GITHUB_OUTPUT"
+          echo "php-available=8.6" >> "$GITHUB_OUTPUT"
+          echo "branches-max=master" >> "$GITHUB_OUTPUT"
+          echo 'branches-max-list=["master"]' >> "$GITHUB_OUTPUT"
+          echo 'php-available-list=["8.6"]' >> "$GITHUB_OUTPUT"
 
       - name: Set up php${{ steps.versions.outputs.php-min }}
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
