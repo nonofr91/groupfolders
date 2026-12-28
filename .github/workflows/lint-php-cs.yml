@@ -31,14 +31,7 @@ jobs:
 
       - name: Get php version
         id: versions
-        run: |
-          echo "php-min=8.3" >> "$GITHUB_OUTPUT"
-          echo "php-min-id=80300" >> "$GITHUB_OUTPUT"
-          echo "php-max=8.6" >> "$GITHUB_OUTPUT"
-          echo "php-available=8.6" >> "$GITHUB_OUTPUT"
-          echo "branches-max=master" >> "$GITHUB_OUTPUT"
-          echo 'branches-max-list=["master"]' >> "$GITHUB_OUTPUT"
-          echo 'php-available-list=["8.6"]' >> "$GITHUB_OUTPUT"
+        uses: nonofr91/nextcloud-version-matrix@57ca2d6e062ca59d3424385df0ea130bcf327d1c # fork-ls-remote
 
       - name: Set up php${{ steps.versions.outputs.php-min }}
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
