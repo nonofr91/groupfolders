@@ -29,6 +29,7 @@ use OCA\GroupFolders\Mount\MountProvider;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\Constants;
 use OCP\EventDispatcher\IEventDispatcher;
+use OCP\Files\Cache\ICacheEntry;
 use OCP\Files\File;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
@@ -254,7 +255,9 @@ class VersionsBackend implements IVersionBackend, IMetadataVersionBackend, IDele
 		if ($versionStorage === null) {
 			throw new \RuntimeException('Failed to get storage for version mount.');
 		}
-		$versionStorage->copyFromStorage($sourceStorage, $sourceInternalPath, $versionInternalPath);
+		if (!$versionStorage->copyFromStorage($sourceStorage, $sourceInternalPath, $versionInternalPath)) {
+			throw new \RuntimeException('Failed to copy file contents to the version.');
+		}
 		$versionStorage->getCache()->copyFromCache($sourceCache, $sourceCacheEntry, $versionInternalPath);
 	}
 
@@ -291,8 +294,21 @@ class VersionsBackend implements IVersionBackend, IMetadataVersionBackend, IDele
 			throw new RuntimeException('Failed to get version cache entry');
 		}
 
-		$targetStorage->copyFromStorage($versionStorage, $versionInternalPath, $targetInternalPath);
+		$previousEntry = $targetCache->get($targetInternalPath);
+		$previousSize = $previousEntry instanceof ICacheEntry ? $previousEntry->getSize() : 0;
+
+		if (!$targetStorage->copyFromStorage($versionStorage, $versionInternalPath, $targetInternalPath)) {
+			throw new \RuntimeException('Failed to copy version contents.');
+		}
 		$targetCache->copyFromCache($versionCache, $versionCacheEntry, $targetInternalPath);
+
+		// the raw cache copies bypass the watcher machinery: bump parent
+		// etags/mtime/size so clients pick up the restore on next sync
+		$targetStorage->getPropagator()->propagateChange(
+			$targetInternalPath,
+			time(),
+			(int)($versionCacheEntry->getSize() - $previousSize),
+		);
 	}
 
 	public function read(IVersion $version) {
